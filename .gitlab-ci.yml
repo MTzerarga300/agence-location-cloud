@@ -45,5 +45,7 @@ analyser-images:
     TRIVY_USERNAME: $CI_REGISTRY_USER
     TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
   script:
-    - trivy image --no-progress --severity HIGH,CRITICAL --exit-code 0 "$APP_IMAGE"
-    - trivy image --no-progress --severity HIGH,CRITICAL --exit-code 0 "$WEB_IMAGE"
+    - trivy image --no-progress --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 "$APP_IMAGE"
+    - trivy image --no-progress --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 "$WEB_IMAGE"
+    - trivy image --no-progress --severity CRITICAL --ignore-unfixed --exit-code 1 "$APP_IMAGE"
+    - trivy image --no-progress --severity CRITICAL --ignore-unfixed --exit-code 1 "$WEB_IMAGE"
