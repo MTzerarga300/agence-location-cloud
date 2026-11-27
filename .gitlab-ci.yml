@@ -1,0 +1,49 @@
+stages:
+  - verification
+  - construction
+  - analyse
+
+variables:
+  APP_IMAGE: $CI_REGISTRY_IMAGE/app:$CI_COMMIT_SHORT_SHA
+  WEB_IMAGE: $CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHORT_SHA
+
+verifier-php:
+  stage: verification
+  image: php:8.2-cli
+  script:
+    - find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+
+verifier-manifestes:
+  stage: verification
+  image:
+    name: ghcr.io/yannh/kubeconform:v0.6.7-alpine
+    entrypoint: [""]
+  script:
+    - /kubeconform -summary -ignore-missing-schemas k8s/*.yaml k8s/monitoring/alerte-disque.yaml
+
+construire-images:
+  stage: construction
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build -t "$APP_IMAGE" .
+    - docker build -t "$WEB_IMAGE" -f Dockerfile.web .
+    - docker push "$APP_IMAGE"
+    - docker push "$WEB_IMAGE"
+
+analyser-images:
+  stage: analyse
+  image:
+    name: aquasec/trivy:0.58.1
+    entrypoint: [""]
+  variables:
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+  script:
+    - trivy image --no-progress --severity HIGH,CRITICAL --exit-code 0 "$APP_IMAGE"
+    - trivy image --no-progress --severity HIGH,CRITICAL --exit-code 0 "$WEB_IMAGE"
