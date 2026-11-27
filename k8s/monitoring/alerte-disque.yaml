@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alerte-disque
+  namespace: monitoring
+spec:
+  groups:
+    - name: lab-01
+      rules:
+        - alert: DisqueVMPresquePlein
+          expr: (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 > 85
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Disque de la VM rempli à plus de 85 %'
+            description: 'Le disque / est rempli à {{ $value | printf "%.0f" }} %.'
